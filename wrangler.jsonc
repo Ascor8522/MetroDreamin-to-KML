@@ -16,6 +16,12 @@
 			"enabled": true
 		}
 	},
+	"analytics_engine_datasets": [
+		{
+			"binding": "ANALYTICS",
+			"dataset": "METRO_DREAMIN_KML_CONVERSION"
+		}
+	],
 	"workers_dev": true,
 	"preview_urls": false
 }

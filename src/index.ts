@@ -4,12 +4,12 @@ import { extractMapId, getData, isValidURL } from "./metrodreamin";
 import { stringifyXML } from "./xml";
 
 export default {
-	async fetch(request: Request, _env: Env): Promise<Response> {
+	async fetch(request: Request, env: Env): Promise<Response> {
 		const url = new URL(request.url);
 		switch(true) {
 			case url.pathname === "/convert":
 				switch(request.method) {
-					case "POST": return foo(request);
+					case "POST": return doConvert(request, env);
 					default: return new Response("Method Not Allowed", { status: 405, headers: { Allow: "POST" } });
 				}
 			default: return new Response("Not Found", { status: 404 });
@@ -17,7 +17,7 @@ export default {
 	},
 } satisfies ExportedHandler<Env>;
 
-async function foo(request: Request) {
+async function doConvert(request: Request, env: Env) {
 	let form: FormData;
 	try {
 		form = await request.formData();
@@ -35,13 +35,18 @@ async function foo(request: Request) {
 	}
 
 	try {
-		const metroDreamin = await getData(extractMapId(mapUrl));
+		const mapId = extractMapId(mapUrl);
+		const metroDreamin = await getData(mapId);
 		const kml = metrodreaminToKML(metroDreamin, {
 			onlyLines: elements === "only-lines",
 			onlyStations: elements === "only-stations",
 		});
 		const title = metroDreamin.props.pageProps.systemDocData.title;
 		const filename = `${safeFilename(title) || "untitled"}.kml`;
+		env.ANALYTICS.writeDataPoint({
+			indexes: [mapId],
+			blobs: [elements],
+		});
 		return new Response(stringifyXML(kml), {
 			headers: {
 				"Content-Type": "application/vnd.google-earth.kml+xml; charset=utf-8",
