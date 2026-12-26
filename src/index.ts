@@ -41,11 +41,17 @@ async function doConvert(request: Request, env: Env) {
 			onlyLines: elements === "only-lines",
 			onlyStations: elements === "only-stations",
 		});
-		const title = metroDreamin.props.pageProps.systemDocData.title;
+		const pageProps = metroDreamin.props.pageProps;
+		const title = pageProps.systemDocData.title;
 		const filename = `${safeFilename(title) || "untitled"}.kml`;
 		env.ANALYTICS.writeDataPoint({
 			indexes: [mapId],
-			blobs: [elements],
+			blobs: [
+				"v2",
+				title,
+				elements, // "both", "only-lines", or "only-stations"
+				pageProps.systemDocData?.structure || pageProps.fullSystem.map.systemIsTrimmed ? "TRIMMED" : "FULL",
+			],
 		});
 		return new Response(stringifyXML(kml), {
 			headers: {
